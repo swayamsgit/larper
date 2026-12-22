@@ -316,6 +316,27 @@ body.built .tagline{font-size:11px;margin:4px 0 0}
 .cutline{margin-top:22px;font-size:11.5px;color:var(--faint);letter-spacing:.03em}
 .whyhead{font-family:'Fraunces',Georgia,serif;font-weight:400}
 
+
+/* ---------- depth: the day as a strip standing off the page ---------- */
+.plan{perspective:1500px;perspective-origin:50% 34%}
+.route{transform-style:preserve-3d;transform:rotateX(9deg);transform-origin:50% 62%;
+  transition:transform .22s ease-out;will-change:transform}
+.journey{box-shadow:0 30px 26px -20px rgba(16,16,16,.42)}
+.stopdot{transform:translateZ(22px);box-shadow:0 8px 12px -5px rgba(217,58,26,.55)}
+.stopdot.cab{box-shadow:0 8px 12px -5px rgba(217,58,26,.8)}
+.stop{transform:translateZ(46px);cursor:pointer;
+  box-shadow:0 26px 34px -24px rgba(16,16,16,.55);
+  transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s}
+.stop:hover{transform:translateZ(78px) translateY(-3px);box-shadow:0 36px 44px -24px rgba(16,16,16,.6)}
+.stop .bd{margin-top:6px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+.hop{transform:translateZ(16px)}
+.hop.cab{color:var(--accent)}
+.hop.foot{color:var(--faint)}
+.endtotal{position:absolute;right:0;top:2px;transform:translateZ(34px);
+  font-size:12px;letter-spacing:.02em;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.endtotal:before{content:'end of day · ';color:var(--faint)}
+.cutline{cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -616,7 +637,13 @@ function computePlan() {
   const dropped = [];
   const notes = { cabs: [], dropped: [], tight: false };
 
+  const cut = state.cut || new Set();
   stops.forEach((s) => {
+    if (cut.has(s.id)) {
+      dropped.push({ stop: s, reason: 'you' });
+      notes.dropped.push({ label: s.label, reason: 'you' });
+      return;
+    }
     const cost = num(s.cost);
     const walkKm = num(s.walk_km);
     const minutes = num(s.minutes) + (slow ? 20 : 0);
@@ -745,6 +772,15 @@ function renderPlan(animate) {
       block.byCab ? `cab ${money(block.cabCost)}` : (block.walkKm ? block.walkKm + ' km' : null),
     ].filter(Boolean).join(' · ');
     b.appendChild(meta2);
+    const dur = el('div', 'bd');
+    dur.textContent = block.minutes + ' min';
+    b.appendChild(dur);
+    b.title = 'click to take this stop out';
+    b.onclick = () => {
+      if (!state.cut) state.cut = new Set();
+      state.cut.add(block.stop.id);
+      renderPlan(true);
+    };
     if (animate) b.classList.add('enter');
     route.appendChild(b);
     if (animate) requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('enter')));
@@ -755,10 +791,18 @@ function renderPlan(animate) {
       const gapMid = (pct(prev.end) + x) / 2;
       const hop = el('div', 'hop');
       hop.style.left = gapMid + '%';
-      hop.textContent = [block.stop.travel_min ? block.stop.travel_min + ' min' : '', block.byCab ? 'cab' : ''].filter(Boolean).join(' · ');
+      hop.textContent = [
+        block.stop.travel_min ? block.stop.travel_min + ' min' : '',
+        block.byCab ? 'cab ' + money(block.cabCost) : 'walk',
+      ].filter(Boolean).join(' · ');
+      hop.classList.add(block.byCab ? 'cab' : 'foot');
       route.appendChild(hop);
     }
   });
+
+  const endTot = el('div', 'endtotal');
+  endTot.textContent = money(p.spent) + ' of ' + money(p.budget);
+  route.appendChild(endTot);
 
   if (p.dropped.length) {
     const cut = el('div', 'cutline');
@@ -1176,6 +1220,7 @@ async function buildSpec(intent, previous) {
     try { raw = await askModel(intent, previous); }
     catch (e) { console.warn('spec service unavailable, composing locally', e); raw = localSpec(intent, previous); }
     const spec = normalise(raw);
+    state.cut = new Set();
     state.spec = spec;
     initValues(spec, prior);
     thinking.remove();
@@ -1244,6 +1289,7 @@ async function start(text) {
 }
 
 function reset() {
+  state.cut = new Set();
   Object.assign(state, { spec: null, values: {}, dissolved: [], undo: [], lastPlan: null });
   $('#controls').textContent = ''; $('#controls').hidden = true;
   $('#answer').textContent = ''; $('#answer').hidden = true;
@@ -1341,6 +1387,15 @@ $('#moreform').addEventListener('submit', (ev) => {
 });
 
 $('#undobtn').addEventListener('click', undoLast);
+
+/* the strip tilts towards the pointer, so moving across the page moves the plan */
+document.addEventListener('mousemove', (e) => {
+  const r = document.querySelector('.route');
+  if (!r) return;
+  const cx = (e.clientX / Math.max(1, innerWidth)) - 0.5;
+  const cy = (e.clientY / Math.max(1, innerHeight)) - 0.5;
+  r.style.transform = `rotateX(${(9 - cy * 7).toFixed(2)}deg) rotateY(${(cx * 6).toFixed(2)}deg)`;
+});
 
 document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoLast(); }
