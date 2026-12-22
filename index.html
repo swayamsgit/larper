@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Tabula — say the day, get the day</title>
+<title>Larper — say the day, get the day</title>
 <meta name="description" content="A blank page. Say the day you want out loud and the sentence turns into the day itself: a timeline, a budget dial and the walking limit nobody puts in a form. Change one and the day re-forms." />
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600&display=swap" rel="stylesheet" />
 <style>
@@ -43,7 +43,16 @@ body.built .hero{display:none}
 
 /* ---------- the sentence ---------- */
 .hero{position:relative}
-.tagline{font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:13px;letter-spacing:.03em;color:var(--faint);margin:0 0 30px}
+.brand{margin:0 0 40px}
+.wordmark{
+  font-family:'Fraunces',Georgia,serif;font-weight:400;
+  font-size:clamp(54px,8.6vw,118px);line-height:.9;letter-spacing:-.045em;color:var(--ink);
+  transition:font-size .4s ease,margin .4s ease;
+}
+.tagline{font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:13px;letter-spacing:.03em;color:var(--faint);margin:16px 0 0}
+body.built .brand{margin:0 0 20px}
+body.built .wordmark{font-size:26px;letter-spacing:-.02em}
+body.built .tagline{font-size:11px;margin:4px 0 0}
 .sentence{
   font-size:clamp(30px,4.6vw,58px);line-height:1.14;letter-spacing:-.035em;
   font-weight:300;max-width:1120px;transition:opacity .5s ease,transform .5s ease;
@@ -313,8 +322,12 @@ body.built .hero{display:none}
   <main id="app">
     <div id="echo" class="echo" hidden></div>
 
-    <section id="hero" class="hero">
+    <div id="brand" class="brand">
+      <div class="wordmark">Larper</div>
       <div class="tagline">Less LARP, more make.</div>
+    </div>
+
+    <section id="hero" class="hero">
       <div id="sentence" class="sentence" aria-hidden="true"></div>
       <form id="intentform" autocomplete="off">
         <input id="intent" type="text" spellcheck="false" aria-label="Describe the day"
