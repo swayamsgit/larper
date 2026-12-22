@@ -1,76 +1,50 @@
-# Tabula
+# Larper
 
-Say the mess. The sentence turns into the controls that situation needs, then folds back into one sentence that states the answer.
+One messy sentence about your day, and the page builds the day: a timeline of stops, a budget dial and a walking limit that came out of the sentence. Change the sentence, or move a control, and the day re-forms.
 
-Live: <!-- LIVE_URL --> (see below once deployed)
-Larpathon entry — solo, six-hour sprint, 22 December 2026.
+Live: https://swayamsgit.github.io/larper/
+Repo: https://github.com/swayamsgit/larper
 
-## The idea
+## Run it locally
 
-Splitting money between people is not a form. Every situation has its own awkward detail: Rohan didn't drink, Priya joined on day three, the rooms aren't the same size. A normal app answers this with a generic split screen and a comment box. Tabula starts from a blank page: you say the mess in one sentence, and the page builds exactly the controls that sentence implies — people to include, who drank, a tip slider, the bar total — then deletes each control the moment that decision is closed. It ends as one settled sentence with the arithmetic in it, not a chat log.
-
-## Why this is not a prompt wrapper
-
-The model does one job: it returns a **control spec** — a small declarative description of people, controls, aggregates and rows. It never computes an answer and never writes UI.
-
-The page then:
-
-- renders real interactive controls from the spec (chips, switches, sliders, amount fields),
-- evaluates the maths **locally on every touch** with a small expression engine (`engine.js`, no `eval`, no `Function`), so a slider drag never waits on the network,
-- dissolves a control when its decision closes, and can bring it back with one undo (⌘Z or the undo pill),
-- prints the settled answer as a sentence whose numbers come from the same expressions as the card, so prose and arithmetic cannot drift.
-
-If the service returns nothing usable, the page says so on screen. It never fakes a result.
-
-## Architecture
+Any static server from the repo root, for example:
 
 ```
-index.html      one page, no framework, no build step
-styles.css      the whole visual system
-app.js          spec -> controls, the dissolve, undo, rebuild, voice input
-engine.js       tokenizer, parser and evaluator for the spec's expression language
-worker.js       Cloudflare Worker: sentence -> control spec (key stays server-side)
-test/           node:test suite for the language and both money models
+python3 -m http.server 8000
 ```
 
-The page calls `POST /spec` on the Worker with `{intent}` (and `{previous, values}` when the user adds or corrects something mid-flow). The Worker asks Gemini for JSON, validates it, and retries once with a stricter instruction if the spec is unusable. The key lives in the Worker's environment, never in the page or this repo.
+then open http://localhost:8000/. The `index.html` at the root is the built file; the sources are `app.js`, `engine.js` and `styles.css`.
 
-### The spec vocabulary
+## The files that matter
 
-- **controls**: `number`, `slider`, `people` (multi-select chips), `toggle`, `chips`, each with an optional `done` expression that closes the decision and dissolves the control.
-- **aggregates**: `{into, each, op: "sum" | "per", expr}` — `sum` totals an expression over a set (a total of days), `per` evaluates it once for a per-person share.
-- **rows**: one line per person, with the amount and the arithmetic in words.
-- **answer** / **why**: the settled sentence and the reason it came out that way, both with `{{ expressions }}` for numbers.
+- `app.js` — the interface, and the local composition of the day: stops are walked in order against the walking limit, the budget and the day window.
+- `engine.js` — a hand-written tokenizer, parser and evaluator for the control expressions (`budget > 0`, `count(walk) > 0`). No `eval`, no `Function`.
+- `worker.js` — the spec service, a Cloudflare Worker. Turns the sentence into stops with prices, walking distances and durations, plus the controls the day needs.
+- `styles.css` — all of the styling.
 
-The expression language: numbers, `+ - * /`, comparisons, ternary, array literals, and `sum, min, max, abs, round, count, in, has, without, names, fmt, money`.
+## Build
 
-## Run it
-
-```bash
-python3 -m http.server 8080      # then open http://localhost:8080
+```
+node tools/bundle.mjs https://tabula.swayamsdeep444.workers.dev/spec
 ```
 
-The page needs the spec service. Set it before `app.js` loads:
+Writes `dist/index.html`: CSS inlined, `engine.js` and `app.js` concatenated into one module. That built file is the `index.html` committed at the root, and it is what GitHub Pages serves. Rebuild and commit it after changing any source file.
 
-```html
-<script>window.TABULA_SPEC_URL = 'https://your-worker.workers.dev/spec';</script>
+## Tests
+
 ```
-
-## Test
-
-```bash
 node --test test/engine.test.mjs
 ```
 
-Covers the parser and evaluator, the formatting, and both money models end to end: the dinner where a non-drinker pays no bar share (rows sum to the bill exactly), and the trip where a late joiner pays for their days (shares sum to the total exactly).
+12 tests over the expression engine.
 
-## Limits, honestly
+## Hosting
 
-- The maths is exact to two decimal places and evaluated client-side; there is no rounding-up-to-the-paisa reconciliation pass, so a three-way split can differ from the total by a paisa.
-- The dissolve is a judgement: a control closes when the user's change settles and the spec's `done` expression is true. Undo restores the last one.
-- Voice input uses the browser's speech recognition, so it is Chrome/Edge only; typing always works.
-- The spec service is one small free-tier model call per sentence. It can fail, and when it does the page says so instead of inventing controls.
+- The page is GitHub Pages, `main` branch, repo root.
+- The spec service is a Cloudflare Worker (`wrangler.toml`). The Gemini API key is a Worker secret named `GEMINI_API_KEY` and is never in the page.
 
-## How it was built
+## What is generated, and what is not
 
-Prototyping, ideation and a large share of the code were done with AI assistance, reviewed and tested against the suite above.
+Places, prices and opening hours come from the model at request time. They are not checked against any venue database, so treat them as plausible rather than verified. The arithmetic, the constraints and the layout are local and deterministic.
+
+If the spec service fails or takes longer than 16 seconds, the page composes a day from a fixed list of 29 stops across four cities (Bengaluru, Bhubaneswar, Mumbai, Delhi) so that it still works.
