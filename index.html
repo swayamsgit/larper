@@ -896,6 +896,11 @@ function renderPlan(animate) {
   const hint = el('div', 'stophint');
   hint.textContent = 'click a stop to take it out \u00b7 click the cut line to put it back';
   host.appendChild(hint);
+  if (state.fallback) {
+    const src = el('div', 'stophint srcnote');
+    src.textContent = 'composed from the built-in list, not generated';
+    host.appendChild(src);
+  }
 
   const endTot = el('div', 'endtotal');
   endTot.textContent = money(p.spent) + ' of ' + money(p.budget);
@@ -1324,8 +1329,10 @@ async function buildSpec(intent, previous) {
 
   try {
     let raw;
+    let usedFallback = false;
     try { raw = await askModel(intent, previous); }
-    catch (e) { console.warn('spec service unavailable, composing locally', e); raw = localSpec(intent, previous); }
+    catch (e) { console.warn('spec service unavailable, composing locally', e); raw = localSpec(intent, previous); usedFallback = true; }
+    state.fallback = usedFallback;
     const spec = normalise(raw);
     state.cut = new Set();
     state.spec = spec;
