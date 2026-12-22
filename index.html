@@ -319,13 +319,13 @@ body.built .tagline{font-size:11px;margin:4px 0 0}
 
 /* ---------- depth: the day as a strip standing off the page ---------- */
 .plan{perspective:1500px;perspective-origin:50% 34%}
-.route{transform-style:preserve-3d;transform:rotateX(9deg);transform-origin:50% 62%;
+.route{transform-style:preserve-3d;transform:rotateX(13deg);transform-origin:50% 62%;
   transition:transform .22s ease-out;will-change:transform}
 .journey{box-shadow:0 30px 26px -20px rgba(16,16,16,.42)}
 .stopdot{transform:translateZ(22px);box-shadow:0 8px 12px -5px rgba(217,58,26,.55)}
 .stopdot.cab{box-shadow:0 8px 12px -5px rgba(217,58,26,.8)}
-.stop{transform:translateZ(46px);cursor:pointer;
-  box-shadow:0 26px 34px -24px rgba(16,16,16,.55);
+.stop{transform:translateZ(46px);cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:3px;
+  padding:12px 14px 12px 0;box-shadow:0 26px 34px -24px rgba(16,16,16,.55);
   transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s}
 .stop:hover{transform:translateZ(78px) translateY(-3px);box-shadow:0 36px 44px -24px rgba(16,16,16,.6)}
 .stop .bd{margin-top:6px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
@@ -336,6 +336,11 @@ body.built .tagline{font-size:11px;margin:4px 0 0}
   font-size:12px;letter-spacing:.02em;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .endtotal:before{content:'end of day · ';color:var(--faint)}
 .cutline{cursor:pointer}
+
+/* the surface the strip stands on */
+.route:before{content:'';position:absolute;left:-2%;right:-2%;top:64px;height:150px;
+  background:radial-gradient(60% 70% at 50% 0%,rgba(16,16,16,.10),rgba(16,16,16,0) 70%);
+  transform:translateZ(-10px);pointer-events:none}
 
 </style>
 </head>
@@ -806,7 +811,9 @@ function renderPlan(animate) {
 
   if (p.dropped.length) {
     const cut = el('div', 'cutline');
-    cut.textContent = 'cut: ' + p.dropped.map((d) => d.stop.label + (d.reason === 'budget' ? ' (budget)' : ' (time)')).join(', ');
+    cut.textContent = 'cut: ' + p.dropped.map((d) => d.stop.label + (d.reason === 'budget' ? ' (budget)' : d.reason === 'you' ? ' (you took it out)' : ' (time)')).join(', ');
+    cut.title = 'click to put every stop back';
+    cut.onclick = () => { state.cut = new Set(); renderPlan(true); };
     host.appendChild(cut);
   }
 
