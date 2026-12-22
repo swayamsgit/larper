@@ -1068,7 +1068,7 @@ function settle() {
     const left = el('span');
     left.textContent = `${b.stop.label} · ${hhmm(b.start)}–${hhmm(b.end)}`;
     const right = el('span');
-    right.textContent = [b.cost ? money(b.cost) : 'free', b.byCab ? `cab ${money(b.cabCost)}` : (b.walkKm ? b.walkKm + ' km' : '')].filter(Boolean).join(' · ');
+    right.textContent = [b.cost ? money(b.cost) : 'free', b.walkKm ? b.walkKm + ' km' : ''].filter(Boolean).join(' · ');
     d.appendChild(left); d.appendChild(right);
     math.appendChild(d);
   });
