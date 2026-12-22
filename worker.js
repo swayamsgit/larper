@@ -5,7 +5,7 @@
    limit, so changing a control re-forms the day without another model call.
    Deployed as a Cloudflare Worker; the key lives in its environment, never in the page. */
 
-const MODEL = 'gemini-2.5-flash';
+const MODEL = 'gemini-3.5-flash-lite';
 
 const SYSTEM = `You plan a day out in an Indian city and return its INGREDIENTS as JSON. You do not write the final plan: the app composes the day from your stops against the user's budget and walking limit.
 
