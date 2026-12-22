@@ -47,4 +47,4 @@ node --test test/engine.test.mjs
 
 Places, prices and opening hours come from the model at request time. They are not checked against any venue database, so treat them as plausible rather than verified. The arithmetic, the constraints and the layout are local and deterministic.
 
-If the spec service fails or takes longer than 16 seconds, the page composes a day from a fixed list of 29 stops across four cities (Bengaluru, Bhubaneswar, Mumbai, Delhi) so that it still works.
+If the spec service fails or takes longer than 16 seconds, the page composes a day from a fixed list of 29 stops across four cities (Bengaluru, Bhubaneswar, Mumbai, Delhi) so that it still works. When that happens, one quiet line under the day says it was composed from the built-in list rather than generated.
