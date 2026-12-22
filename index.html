@@ -342,6 +342,13 @@ body.built .tagline{font-size:11px;margin:4px 0 0}
   background:radial-gradient(60% 70% at 50% 0%,rgba(16,16,16,.10),rgba(16,16,16,0) 70%);
   transform:translateZ(-10px);pointer-events:none}
 
+/* tighter cards, staggered, with the line and dots in front */
+.stop{width:172px!important;padding:10px 12px 10px 10px!important;background:#fff}
+.stop.low{transform:translateZ(46px) translateY(-16px)}
+.stopdot{transform:translateZ(64px)!important}
+.journey{position:relative;z-index:2}
+.endtotal{top:auto!important;bottom:-26px!important;right:6px!important;font-size:11.5px}
+
 </style>
 </head>
 <body>
@@ -769,6 +776,7 @@ function renderPlan(animate) {
 
     const b = el('article', 'stop' + (block.byCab ? ' cab' : ''));
     b.style.left = x + '%';
+    if (i % 2) b.classList.add('low');
     b.appendChild(el('div', 'bt', hhmm(block.start)));
     b.appendChild(el('div', 'bn', block.stop.label));
     const meta2 = el('div', 'bm');
