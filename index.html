@@ -1170,6 +1170,7 @@ async function buildSpec(intent, previous) {
     $('#echo').textContent = '';
     $('#echo').appendChild(document.createTextNode(spec.intent_echo || intent));
     $('#moreform').hidden = false;
+    pillLabel();
     document.body.classList.add('built');
   } catch (err) {
     thinking.remove();
@@ -1237,6 +1238,7 @@ function reset() {
   $('#undo').hidden = true;
   $('#echo').hidden = true;
   $('#moreform').hidden = true;
+  pillLabel();
   $('#hero').style.display = '';
   $('#sentence').hidden = true;
   $('#sentence').textContent = '';
@@ -1293,16 +1295,28 @@ else {
 
 $('#intentform').addEventListener('submit', (ev) => {
   ev.preventDefault();
-  const v = $('#intent').value.trim();
+  let v = $('#intent').value.trim();
+  if (!v) { v = ($('#more').value || '').trim(); if (v) $('#more').value = ''; }
   if (!v) return;
   start(v);
 });
 
+/* before a day exists the pill is the only send button, so it says so */
+function pillLabel() {
+  const more = $('#more');
+  if (!more) return;
+  more.placeholder = state.spec ? 'say more\u2026' : 'say the day\u2026';
+}
+pillLabel();
+
 $('#moreform').addEventListener('submit', (ev) => {
   ev.preventDefault();
-  const v = $('#more').value.trim();
+  let v = $('#more').value.trim();
+  const fromHero = !v && !!($('#intent').value || '').trim();
+  if (fromHero) v = $('#intent').value.trim();
   if (!v) return;
   $('#more').value = '';
+  if (fromHero) $('#intent').value = '';
   if (state.spec) {
     $('#answer').hidden = true;
     $('#answer').textContent = '';
