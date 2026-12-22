@@ -343,7 +343,7 @@ body.built .tagline{font-size:11px;margin:4px 0 0}
   transform:translateZ(-10px);pointer-events:none}
 
 /* tighter cards, staggered, with the line and dots in front */
-.stop{width:158px!important;padding:10px 12px 10px 10px!important;background:#fff;
+.stop{width:150px!important;padding:10px 12px 10px 10px!important;background:#fff;
   box-shadow:0 18px 26px -18px rgba(16,16,16,.5),0 2px 0 rgba(16,16,16,.04)!important}
 .stop.low{transform:translateZ(46px) translateY(-16px)}
 .stopdot{transform:translateZ(64px)!important}
@@ -352,6 +352,8 @@ body.built .tagline{font-size:11px;margin:4px 0 0}
 
 .stop .bn{font-size:17px!important}
 .stop .bd{margin-top:4px}
+
+.stophint{margin:10px 0 0;font-size:11px;letter-spacing:.02em;color:var(--faint)}
 
 </style>
 </head>
@@ -816,6 +818,10 @@ function renderPlan(animate) {
       route.appendChild(hop);
     }
   });
+
+  const hint = el('div', 'stophint');
+  hint.textContent = 'click a stop to take it out · click the cut line to put it back';
+  host.appendChild(hint);
 
   const endTot = el('div', 'endtotal');
   endTot.textContent = money(p.spent) + ' of ' + money(p.budget);
