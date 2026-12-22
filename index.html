@@ -14,7 +14,7 @@
   --muted:#77776F;
   --faint:#A9A9A1;
   --line:#E4E3DD;
-  --accent:#C0341B;
+  --accent:#D93A1A;
   --sans:'Inter Tight',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -28,13 +28,14 @@ body{
   min-height:100dvh;display:flex;flex-direction:column;justify-content:center;
   padding:64px 56px 120px;max-width:1240px;margin:0 auto;position:relative;
 }
-body.built #app{justify-content:flex-start;padding:52px 56px 150px;max-width:none}
+body.built #app{justify-content:flex-start;padding:52px 56px 200px;max-width:none}
 body.built .hero{display:none}
 
 /* the quiet intent line, once the sentence has given way */
 .echo{
-  font-size:clamp(22px,2.5vw,34px);line-height:1.2;letter-spacing:-.028em;
-  font-weight:300;color:var(--ink);
+  font-family:'Fraunces',Georgia,serif;
+  font-size:clamp(24px,2.7vw,38px);line-height:1.16;letter-spacing:-.015em;
+  font-weight:400;color:var(--ink);
   display:flex;gap:0;align-items:flex-start;margin:0 0 40px;max-width:1180px;
 }
 .echo .dot{margin-top:.55em}
@@ -266,6 +267,46 @@ body.built .hero{display:none}
 }
 .again:hover{color:var(--ink);border-color:var(--ink)}
 
+
+/* ---------- masthead + journey ---------- */
+.masthead{
+  background:var(--accent);color:#fff;padding:30px 34px 24px;margin:0 0 38px;
+  box-shadow:0 18px 40px -26px rgba(217,58,26,.75), 0 2px 0 rgba(16,16,16,.06);
+}
+.mh-title{
+  font-family:'Fraunces',Georgia,serif;font-weight:400;
+  font-size:clamp(38px,4.6vw,68px);line-height:.98;letter-spacing:-.022em;
+}
+.mh-meta{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:16px;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+.mh-meta .lead{color:#fff;font-weight:500}
+
+.route{position:relative;margin-top:6px}
+.journey{
+  position:absolute;left:0;right:0;top:132px;height:3px;background:var(--accent);border-radius:3px;
+  box-shadow:0 12px 22px -10px rgba(217,58,26,.55), 0 2px 3px rgba(16,16,16,.14);
+}
+.stopdot{
+  position:absolute;top:123px;width:17px;height:17px;margin-left:-8px;border-radius:50%;
+  background:var(--accent);border:3px solid var(--ground);
+  box-shadow:0 8px 16px -6px rgba(217,58,26,.65), 0 1px 2px rgba(16,16,16,.22);
+  transition:transform .2s;
+}
+.stop{
+  position:absolute;top:0;width:210px;padding-right:20px;
+  transition:transform .22s cubic-bezier(.2,.7,.2,1);
+}
+.stop.enter{opacity:0;transform:translateY(8px);filter:blur(3px)}
+.stop .bt{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:500}
+.stop .bn{font-family:'Fraunces',Georgia,serif;font-size:20px;line-height:1.14;letter-spacing:-.01em;color:var(--ink);margin-top:6px;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.stop .bm{font-size:11px;color:var(--muted);margin-top:7px;letter-spacing:.01em}
+.stop.cab .bm{color:var(--accent)}
+.stop:hover{transform:translateY(-4px)}
+.stop:hover .bn{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--accent)}
+.hop{position:absolute;top:148px;transform:translateX(-50%);font-size:10.5px;color:var(--muted);letter-spacing:.06em;white-space:nowrap;text-transform:uppercase}
+.cutline{margin-top:22px;font-size:11.5px;color:var(--faint);letter-spacing:.03em}
+.whyhead{font-family:'Fraunces',Georgia,serif;font-weight:400}
+
 </style>
 </head>
 <body>
@@ -282,6 +323,7 @@ body.built .hero{display:none}
     </section>
 
     <section id="plan" class="plan" hidden>
+      <header id="masthead" class="masthead"></header>
       <div id="rail" class="rail"></div>
       <div id="why" class="why" hidden></div>
     </section>
@@ -638,43 +680,70 @@ function whyLine(p) { const w = whyParts(p); return w.head + ' ' + w.detail; }
 function renderPlan(animate) {
   const p = computePlan();
   state.lastPlan = p;
+  const spec = state.spec || {};
   const host = $('#rail');
   host.textContent = '';
   host.hidden = false;
   $('#plan').hidden = false;
 
+  // masthead: something to look at before the schedule
+  const mh = $('#masthead');
+  mh.textContent = '';
+  mh.appendChild(el('h1', 'mh-title', spec.title || 'The day'));
+  const meta = el('div', 'mh-meta');
+  const bits = [
+    money(p.budget),
+    spec.city ? spec.city : '',
+    `${hhmm(p.dayStart)} – ${hhmm(p.dayEnd)}`,
+    `${p.blocks.length} ${p.blocks.length === 1 ? 'stop' : 'stops'}`,
+  ].filter(Boolean);
+  bits.forEach((b, i) => {
+    const s = el('span', '', b);
+    if (i === 0) s.className = 'lead';
+    meta.appendChild(s);
+  });
+  mh.appendChild(meta);
+
   const span = Math.max(60, p.dayEnd - p.dayStart);
-  const laneCount = Math.max(1, p.lanes.count);
+  const pct = (min) => ((min - p.dayStart) / span) * 100;
 
-  const axis = el('div', 'axis');
-  for (let t = p.dayStart; t <= p.dayEnd; t += 120) {
-    const tick = el('div', 'tick');
-    tick.style.left = ((t - p.dayStart) / span) * 100 + '%';
-    tick.appendChild(el('span', '', hhmm(t)));
-    axis.appendChild(tick);
-  }
-  host.appendChild(axis);
+  // the journey: one line through the day, a dot at every stop
+  const route = el('div', 'route');
+  route.style.height = '186px';
+  host.appendChild(route);
 
-  const laneHost = el('div', 'lanes');
-  laneHost.style.setProperty('--lanes', String(laneCount));
-  host.appendChild(laneHost);
+  const line = el('div', 'journey');
+  route.appendChild(line);
 
-  p.lanes.byId.forEach(({ lane, block }) => {
-    const b = el('article', 'block' + (block.byCab ? ' cab' : ''));
-    b.style.left = ((block.start - p.dayStart) / span) * 100 + '%';
-    b.style.width = Math.max(9, ((block.end - block.start) / span) * 100) + '%';
-    b.style.top = `calc(${lane} * (var(--bh) + 8px))`;
+  p.lanes.byId.forEach(({ block }, i) => {
+    const x = pct(block.start);
+    const dot = el('div', 'stopdot' + (block.byCab ? ' cab' : ''));
+    dot.style.left = x + '%';
+    route.appendChild(dot);
+
+    const b = el('article', 'stop' + (block.byCab ? ' cab' : ''));
+    b.style.left = x + '%';
     b.appendChild(el('div', 'bt', hhmm(block.start)));
     b.appendChild(el('div', 'bn', block.stop.label));
-    const meta = el('div', 'bm');
-    meta.textContent = [
+    const meta2 = el('div', 'bm');
+    meta2.textContent = [
       block.stop.cost ? money(block.cost) : 'free',
       block.byCab ? `cab ${money(block.cabCost)}` : (block.walkKm ? block.walkKm + ' km' : null),
     ].filter(Boolean).join(' · ');
-    b.appendChild(meta);
+    b.appendChild(meta2);
     if (animate) b.classList.add('enter');
-    laneHost.appendChild(b);
+    route.appendChild(b);
     if (animate) requestAnimationFrame(() => requestAnimationFrame(() => b.classList.remove('enter')));
+
+    // the hop that got us here
+    if (i > 0) {
+      const prev = p.lanes.byId[i - 1].block;
+      const gapMid = (pct(prev.end) + x) / 2;
+      const hop = el('div', 'hop');
+      hop.style.left = gapMid + '%';
+      hop.textContent = [block.stop.travel_min ? block.stop.travel_min + ' min' : '', block.byCab ? 'cab' : ''].filter(Boolean).join(' · ');
+      route.appendChild(hop);
+    }
   });
 
   if (p.dropped.length) {
