@@ -638,6 +638,44 @@ function evalExpr(src, env, fallback) {
 
 const EXPR = { parse, compile, evalExpr, template, fmt, money, num };
 
+/* A budget the sentence itself names: "three thousand rupees", "₹2,000",
+   "2k", "twenty five hundred". Returns a number or null. */
+const UNIT_WORDS = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+  sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20,
+  thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+
+function wordsToNumber(phrase) {
+  let total = 0, current = 0, seen = false;
+  for (const w of phrase.split(/[\s-]+/)) {
+    if (w === 'and' || w === '') continue;
+    if (w in UNIT_WORDS) { current += UNIT_WORDS[w]; seen = true; }
+    else if (w === 'hundred') { current = (current || 1) * 100; seen = true; }
+    else if (w === 'thousand') { total += (current || 1) * 1000; current = 0; seen = true; }
+    else if (w === 'lakh' || w === 'lac') { total += (current || 1) * 100000; current = 0; seen = true; }
+  }
+  return seen ? total + current : null;
+}
+
+function statedBudget(text) {
+  const s = ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9\u20b9,.\s-]/g, ' ') + ' ';
+  let m = s.match(/\u20b9\s*([0-9][0-9,]*)\s*(k|thousand)?/);
+  if (!m) m = s.match(/\b(?:rs\.?|inr)\s*([0-9][0-9,]*)\s*(k|thousand)?/);
+  if (!m) m = s.match(/\b([0-9][0-9,]*)\s*(k|thousand|rupees|rs)\b/);
+  if (m) {
+    const n = parseInt(m[1].replace(/,/g, ''), 10);
+    return /^(k|thousand)$/.test(m[2] || '') ? n * 1000 : n;
+  }
+  const phrase = s.match(/(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|lac|and)(?:[\s-]+(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|lac|and))*[\s-]*(?:rupees|bucks|rs)?/);
+  if (phrase) {
+    const n = wordsToNumber(phrase[0]);
+    if (n && n >= 100) return n;
+  }
+  return null;
+}
+
 
 
 
@@ -1251,12 +1289,20 @@ function normalise(spec) {
   return spec;
 }
 
-function initValues(spec, previous) {
+function initValues(spec, previous, sentence) {
   const v = {};
   (spec.controls || []).forEach((c) => {
     const prev = previous ? previous[c.var] : undefined;
     v[c.var] = prev !== undefined && Array.isArray(prev) === Array.isArray(c.value) ? prev : c.value;
   });
+  // a budget the sentence names wins over the dial it carried over
+  const stated = statedBudget(sentence);
+  const dial = (spec.controls || []).find((c) => c.var === 'budget');
+  if (stated && dial) {
+    const min = num(dial.min) || 0;
+    if (num(dial.max) < stated) dial.max = Math.ceil(stated / (num(dial.step) || 100)) * (num(dial.step) || 100);
+    v.budget = Math.min(num(dial.max), Math.max(min, Math.round(stated / (num(dial.step) || 100)) * (num(dial.step) || 100)));
+  }
   state.values = v;
 }
 
@@ -1283,7 +1329,7 @@ async function buildSpec(intent, previous) {
     const spec = normalise(raw);
     state.cut = new Set();
     state.spec = spec;
-    initValues(spec, prior);
+    initValues(spec, prior, intent);
     thinking.remove();
     renderPlan(false);
     renderControls();
