@@ -355,6 +355,32 @@ body.built .tagline{font-size:11px;margin:4px 0 0}
 
 .stophint{margin:10px 0 0;font-size:11px;letter-spacing:.02em;color:var(--faint)}
 
+/* ---------- one strip: equal cards, one baseline, fixed internal lines ---------- */
+.route{height:206px!important}
+.stop{
+  width:150px!important;height:138px!important;
+  top:0!important;padding:11px 12px 11px 10px!important;
+  display:flex!important;flex-direction:column!important;gap:0!important;
+  background:#fff!important;border:1px solid var(--line)!important;border-radius:3px!important;
+  box-shadow:0 18px 26px -20px rgba(16,16,16,.55),0 1px 0 rgba(16,16,16,.03)!important;
+  transform:translateZ(46px)!important;
+}
+.stop .bt{font-size:10.5px!important;letter-spacing:.09em!important;line-height:1.2!important}
+.stop .bn{
+  font-size:16.5px!important;line-height:1.18!important;margin-top:5px!important;
+  display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;
+  overflow:hidden!important;min-height:2.36em!important;
+}
+.stop .bm{margin-top:auto!important;font-size:10.5px!important;line-height:1.2!important}
+.stop .bd{margin-top:3px!important;font-size:9.5px!important;letter-spacing:.1em!important}
+.stop:hover{transform:translateZ(78px) translateY(-3px)!important}
+.stop.low{transform:translateZ(46px)!important}
+.journey{top:156px!important}
+.stopdot{top:150px!important}
+.hop{top:172px!important}
+.endtotal{bottom:-6px!important}
+.stophint{margin-top:2px}
+
 </style>
 </head>
 <body>
@@ -774,15 +800,18 @@ function renderPlan(animate) {
   const line = el('div', 'journey');
   route.appendChild(line);
 
-  p.lanes.byId.forEach(({ block }, i) => {
-    const x = pct(block.start);
+  const seq = [...p.lanes.byId];
+  const n = seq.length;
+  const xAt = (i) => (n > 1 ? (i / (n - 1)) * 86.5 : 0);
+
+  seq.forEach(({ block }, i) => {
+    const x = xAt(i);
     const dot = el('div', 'stopdot' + (block.byCab ? ' cab' : ''));
     dot.style.left = x + '%';
     route.appendChild(dot);
 
     const b = el('article', 'stop' + (block.byCab ? ' cab' : ''));
     b.style.left = x + '%';
-    if (i % 2) b.classList.add('low');
     b.appendChild(el('div', 'bt', hhmm(block.start)));
     b.appendChild(el('div', 'bn', block.stop.label));
     const meta2 = el('div', 'bm');
@@ -806,8 +835,7 @@ function renderPlan(animate) {
 
     // the hop that got us here
     if (i > 0) {
-      const prev = p.lanes.byId[i - 1].block;
-      const gapMid = (pct(prev.end) + x) / 2;
+      const gapMid = (xAt(i - 1) + x) / 2;
       const hop = el('div', 'hop');
       hop.style.left = gapMid + '%';
       hop.textContent = [
@@ -820,7 +848,7 @@ function renderPlan(animate) {
   });
 
   const hint = el('div', 'stophint');
-  hint.textContent = 'click a stop to take it out · click the cut line to put it back';
+  hint.textContent = 'click a stop to take it out \u00b7 click the cut line to put it back';
   host.appendChild(hint);
 
   const endTot = el('div', 'endtotal');
